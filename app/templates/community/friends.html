@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Friends · AdaptivePrep{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-people-fill text-success me-2"></i>Friends &amp; Study Circles</h1>
+    <p class="text-muted small mb-0">
+      Add classmates to view their modules completed, subjects completed, quiz marks, and import their sets into your own account.
+    </p>
+  </div>
+  <a href="{{ url_for('community.friend_profile', friend_id=current_user.id) }}" class="btn btn-outline-dark btn-sm">
+    <i class="bi bi-person-lines-fill me-1"></i>View My Progress Card
+  </a>
+</div>
+
+<!-- Search & Add Friend -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" action="{{ url_for('community.friends_home') }}" class="row g-2 align-items-center">
+      <div class="col-md-9">
+        <input type="text" name="q" class="form-control" value="{{ query }}"
+               placeholder="Search students by username or email (try: student2)">
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-search me-1"></i>Find Friends
+        </button>
+      </div>
+    </form>
+
+    {% if query %}
+    <hr>
+    <h6 class="small text-uppercase text-muted mb-2">Search results for "{{ query }}"</h6>
+    {% if search_results %}
+    <div class="list-group">
+      {% for row in search_results %}
+      <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <strong>{{ row.user.username }}</strong>
+          <span class="text-muted small ms-2">{{ row.user.email }}</span>
+          <span class="badge text-bg-light border ms-2">{{ row.user.total_points }} pts</span>
+        </div>
+        {% if row.friendship and row.friendship.status == 'accepted' %}
+          <a href="{{ url_for('community.friend_profile', friend_id=row.user.id) }}" class="btn btn-success btn-sm">
+            View Progress
+          </a>
+        {% elif row.friendship and row.friendship.status == 'pending' %}
+          <span class="badge text-bg-warning">Request Pending</span>
+        {% else %}
+          <form method="post" action="{{ url_for('community.friend_request', user_id=row.user.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-person-plus me-1"></i>Add Friend
+            </button>
+          </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">No students matched your search.</p>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Accepted Friends -->
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-person-check-fill text-success me-1"></i>Your Friends ({{ overview.accepted|length }})
+      </div>
+      <div class="card-body">
+        {% if overview.accepted %}
+        <div class="row g-3">
+          {% for item in overview.accepted %}
+          <div class="col-md-6">
+            <div class="border rounded p-3 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <h6 class="fw-bold mb-0">{{ item.user.username }}</h6>
+                  <span class="text-muted small">{{ item.user.email }}</span>
+                </div>
+                <span class="badge text-bg-warning"><i class="bi bi-fire"></i> {{ item.user.current_streak }}d</span>
+              </div>
+              <div class="small text-muted mb-3">
+                <i class="bi bi-trophy text-primary me-1"></i><strong>{{ item.user.total_points }}</strong> pts &middot;
+                <i class="bi bi-patch-check text-success me-1"></i><strong>{{ item.passed_modules }}</strong> modules passed
+              </div>
+              <div class="mt-auto d-flex gap-2">
+                <a href="{{ url_for('community.friend_profile', friend_id=item.user.id) }}" class="btn btn-primary btn-sm flex-grow-1">
+                  View Progress &amp; Import
+                </a>
+                <form method="post" action="{{ url_for('community.friend_remove', friendship_id=item.friendship_id) }}"
+                      onsubmit="return confirm('Remove this friend?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm" title="Remove friend">
+                    <i class="bi bi-person-dash"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No friends added yet. Search above to send your first friend request!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending Requests -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white fw-semibold">
+        Incoming Requests ({{ overview.incoming|length }})
+      </div>
+      <div class="card-body">
+        {% if overview.incoming %}
+          {% for item in overview.incoming %}
+          <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+            <div>
+              <strong class="d-block">{{ item.user.username }}</strong>
+              <span class="text-muted small">{{ item.user.total_points }} pts</span>
+            </div>
+            <div class="d-flex gap-1">
+              <form method="post" action="{{ url_for('community.friend_respond', friendship_id=item.friendship_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="accept">
+                <button type="submit" class="btn btn-success btn-sm">Accept</button>
+              </form>
+              <form method="post" action="{{ url_for('community.friend_respond', friendship_id=item.friendship_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="decline">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Decline</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small mb-0">No incoming requests.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold">
+        Sent Requests ({{ overview.outgoing|length }})
+      </div>
+      <div class="card-body">
+        {% if overview.outgoing %}
+          {% for item in overview.outgoing %}
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span>{{ item.user.username }}</span>
+            <span class="badge text-bg-light border">Pending</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small mb-0">No pending sent requests.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
