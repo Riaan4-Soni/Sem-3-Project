@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} · AdaptivePrep{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm bg-body">
+      <div class="card-body p-4">
+        <h2 class="h4 fw-bold mb-3">{{ page_title }}</h2>
+        <form method="post" action="{{ form_action }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label for="setName" class="form-label fw-semibold">Collection Name</label>
+            <input id="setName" type="text" name="name" class="form-control" maxlength="120" required
+                   placeholder="e.g. HTML + JavaScript Revision"
+                   value="{{ collection.name if collection else '' }}">
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="subjectFilter" class="form-label fw-semibold">Filter by Subject</label>
+              <select id="subjectFilter" name="subject_id" class="form-select">
+                <option value="">All Subjects (Mixed Set)</option>
+                {% for s in subjects %}
+                <option value="{{ s.id }}" {% if collection and collection.subject_id == s.id %}selected{% endif %}>
+                  {{ s.name }}
+                </option>
+                {% endfor %}
+              </select>
+              <div class="form-text">Choosing a subject shows only its modules below.</div>
+            </div>
+            <div class="col-md-3">
+              <label for="difficultyFilter" class="form-label fw-semibold">Difficulty</label>
+              <select id="difficultyFilter" name="difficulty_filter" class="form-select">
+                <option value="">All</option>
+                {% for d in ['easy', 'medium', 'hard'] %}
+                <option value="{{ d }}" {% if collection and collection.difficulty_filter == d %}selected{% endif %}>
+                  {{ d|title }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="questionCount" class="form-label fw-semibold">Questions</label>
+              <input id="questionCount" type="number" name="question_count" class="form-control" min="1" max="50"
+                     value="{{ collection.question_count if collection else 10 }}">
+            </div>
+          </div>
+
+          <!-- Modules grouped cleanly by parent Subject -->
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label class="form-label fw-semibold mb-0">Select Modules (Grouped by Subject)</label>
+              <span id="selectedSummary" class="badge text-bg-primary">0 selected</span>
+            </div>
+
+            {% set selected_ids = collection.module_ids if collection else [] %}
+            {% if grouped_subjects %}
+              {% for group in grouped_subjects %}
+              <div class="card mb-3 subject-group bg-body-tertiary" data-subject-id="{{ group.subject.id }}">
+                <div class="card-header d-flex justify-content-between align-items-center py-2">
+                  <strong class="small">
+                    <i class="bi bi-journal-bookmark-fill text-primary me-1"></i>{{ group.subject.name }}
+                  </strong>
+                  <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 btn-select-all"
+                            data-subject-id="{{ group.subject.id }}">Select all</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 btn-clear-all"
+                            data-subject-id="{{ group.subject.id }}">Clear</button>
+                  </div>
+                </div>
+                <div class="card-body py-2">
+                  <div class="row g-2">
+                    {% for item in group.modules %}
+                    {% set m = item.module %}
+                    <div class="col-sm-6 col-md-4">
+                      <label class="border rounded p-2 d-flex align-items-center gap-2 bg-body h-100">
+                        <input class="form-check-input mt-0 module-checkbox" type="checkbox"
+                               name="module_ids" value="{{ m.id }}"
+                               data-subject-id="{{ group.subject.id }}"
+                               data-qcount="{{ item.question_count }}"
+                               {% if m.id in selected_ids %}checked{% endif %}>
+                        <span class="flex-grow-1">
+                          <strong class="d-block small">{{ m.name }}</strong>
+                          <span class="text-body-secondary" style="font-size: 0.75rem;">
+                            {{ item.question_count }} question{{ 's' if item.question_count != 1 else '' }}
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="alert alert-light border small">No published subjects/modules yet.</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="topicFilters" class="form-label fw-semibold">
+              Topic Filters <span class="text-body-secondary fw-normal">(Optional, comma-separated)</span>
+            </label>
+            <input id="topicFilters" type="text" name="topic_filters" class="form-control"
+                   placeholder="e.g. Flexbox, Routing, Forms"
+                   value="{{ collection.topic_filters|join(', ') if collection and collection.topic_filters else '' }}">
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-lg me-1"></i>Save Custom Set
+            </button>
+            <a href="{{ url_for('community.collections_home') }}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const subjectFilter = document.getElementById("subjectFilter");
+  const groups = document.querySelectorAll(".subject-group");
+  const checkboxes = document.querySelectorAll(".module-checkbox");
+  const summaryBadge = document.getElementById("selectedSummary");
+
+  function updateSummary() {
+    let count = 0;
+    let totalQuestions = 0;
+    checkboxes.forEach((cb) => {
+      if (cb.checked) {
+        count += 1;
+        totalQuestions += Number(cb.dataset.qcount || 0);
+      }
+    });
+    summaryBadge.textContent = `${count} module${count === 1 ? "" : "s"} · ${totalQuestions} Qs available`;
+  }
+
+  function applySubjectFilter() {
+    const selected = subjectFilter.value;
+    groups.forEach((group) => {
+      const match = !selected || group.dataset.subjectId === selected;
+      group.classList.toggle("d-none", !match);
+    });
+  }
+
+  document.querySelectorAll(".btn-select-all").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sid = btn.dataset.subjectId;
+      document.querySelectorAll(`.module-checkbox[data-subject-id="${sid}"]`).forEach((cb) => cb.checked = true);
+      updateSummary();
+    });
+  });
+
+  document.querySelectorAll(".btn-clear-all").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sid = btn.dataset.subjectId;
+      document.querySelectorAll(`.module-checkbox[data-subject-id="${sid}"]`).forEach((cb) => cb.checked = false);
+      updateSummary();
+    });
+  });
+
+  checkboxes.forEach((cb) => cb.addEventListener("change", updateSummary));
+  subjectFilter.addEventListener("change", applySubjectFilter);
+
+  applySubjectFilter();
+  updateSummary();
+</script>
+{% endblock %}

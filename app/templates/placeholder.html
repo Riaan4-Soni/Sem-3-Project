@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · AdaptivePrep{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body p-4">
+    <span class="badge text-bg-info mb-2">{{ owner }}</span>
+    <h2 class="h4 fw-bold">{{ title }}</h2>
+    <p class="text-muted">
+      Placeholder page from Phase 1 skeleton. Build this section on your branch following <code>docs/RULEBOOK.md</code>.
+    </p>
+    <h6 class="text-uppercase text-muted small mt-3">Planned routes</h6>
+    <ul class="mb-0">
+      {% for route in routes %}
+      <li><code>{{ route }}</code></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

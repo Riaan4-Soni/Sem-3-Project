@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Home · AdaptivePrep{% endblock %}
+
+{% block content %}
+<div class="p-4 p-md-5 mb-4 bg-white rounded-4 shadow-sm border">
+  <h1 class="display-6 fw-bold mb-2">Adaptive Academic Assessment &amp; Exam Prep</h1>
+  <p class="lead text-muted mb-4">
+    Phase 1 shared starter skeleton is running cleanly and connected to PostgreSQL.
+  </p>
+  {% if current_user.is_authenticated %}
+    <div class="d-flex flex-wrap gap-2">
+      <a href="/quiz" class="btn btn-primary"><i class="bi bi-play-circle me-1"></i>Start Quiz</a>
+      <a href="/friends" class="btn btn-success"><i class="bi bi-people-fill me-1"></i>Friends</a>
+      <a href="/deadline" class="btn btn-outline-dark"><i class="bi bi-calendar-event me-1"></i>Deadline Guard</a>
+      {% if current_user.role in ('admin', 'uploader') %}
+      <a href="/admin" class="btn btn-warning"><i class="bi bi-speedometer2 me-1"></i>Admin Panel</a>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Login</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-outline-secondary">Create Student Account</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <span class="badge text-bg-warning mb-2">Member 1</span>
+        <h5 class="card-title">Content &amp; Admin</h5>
+        <p class="card-text text-muted small">
+          Exams, Subjects, Modules, GUI Question Builder, JSON/Dict importer, Question Analytics, and JSON/TXT export.
+        </p>
+        <a href="/exams" class="btn btn-sm btn-outline-primary">Open /exams</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <span class="badge text-bg-primary mb-2">Member 2</span>
+        <h5 class="card-title">Quiz, Revision &amp; Deadline Guard</h5>
+        <p class="card-text text-muted small">
+          Server-scored quizzes, Mistake Notebook, Confidence Calibration, Spaced Repetition, and Readiness estimates.
+        </p>
+        <a href="/quiz" class="btn btn-sm btn-outline-primary">Open /quiz</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <span class="badge text-bg-success mb-2">Member 3</span>
+        <h5 class="card-title">Friends, Sets &amp; Gamification</h5>
+        <p class="card-text text-muted small">
+          Friends progress &amp; comparison, import modules/subjects from friends, Custom Quiz Sets, Leaderboards, Streaks &amp; 14 Achievements.
+        </p>
+        <a href="/friends" class="btn btn-sm btn-outline-primary">Open /friends</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

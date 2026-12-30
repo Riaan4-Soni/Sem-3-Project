@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Custom Quiz Sets · AdaptivePrep{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-collection-fill text-primary me-2"></i>Custom Quiz Sets</h1>
+    <p class="text-body-secondary small mb-0">
+      Organized by Subject and Module for personal practice. Import sets from your <a href="/friends">friends</a> anytime.
+      <span class="badge bg-body-tertiary text-body border ms-1">Practice only — 0 leaderboard points</span>
+    </p>
+  </div>
+  <a href="{{ url_for('community.collection_create') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>New Custom Set
+  </a>
+</div>
+
+{% if grouped_collections %}
+  {% for subject_name, items in grouped_collections %}
+  <section class="mb-4">
+    <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+      <i class="bi bi-journal-bookmark-fill text-primary"></i>
+      <h2 class="h5 fw-bold mb-0">{{ subject_name }}</h2>
+      <span class="badge text-bg-secondary">{{ items|length }} set{{ 's' if items|length != 1 else '' }}</span>
+    </div>
+
+    <div class="row g-3">
+      {% for item in items %}
+      {% set c = item.collection %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card h-100 shadow-sm bg-body">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <h5 class="card-title fw-semibold mb-0">{{ c.name }}</h5>
+              {% if item.imported_from %}
+              <span class="badge text-bg-info"><i class="bi bi-download me-1"></i>from {{ item.imported_from }}</span>
+              {% endif %}
+            </div>
+
+            <!-- Modules segregated by their parent Subject -->
+            <div class="mb-3">
+              {% for mod_subj, mod_names in item.mods_by_subject.items() %}
+              <div class="mb-1">
+                <span class="small text-body-secondary fw-semibold me-1">{{ mod_subj }}:</span>
+                {% for mname in mod_names %}
+                <span class="badge text-bg-secondary me-1 mb-1">{{ mname }}</span>
+                {% endfor %}
+              </div>
+              {% endfor %}
+              {% if c.difficulty_filter %}
+              <span class="badge text-bg-warning">{{ c.difficulty_filter|title }}</span>
+              {% endif %}
+            </div>
+
+            <div class="small text-body-secondary mb-3">
+              <i class="bi bi-list-ol me-1"></i>Target: <strong>{{ c.question_count }}</strong> questions
+              ({{ item.matching_count }} available)
+              {% if c.topic_filters %}
+              <div class="mt-1"><i class="bi bi-tags me-1"></i>Topics: {{ c.topic_filters|join(", ") }}</div>
+              {% endif %}
+            </div>
+
+            <div class="mt-auto d-flex flex-wrap gap-2">
+              <form method="post" action="{{ url_for('community.collection_start', collection_id=c.id) }}" class="flex-grow-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-success btn-sm w-100">
+                  <i class="bi bi-play-fill me-1"></i>Start Practice
+                </button>
+              </form>
+              <a href="{{ url_for('community.collection_edit', collection_id=c.id) }}"
+                 class="btn btn-outline-secondary btn-sm" aria-label="Edit custom set">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <form method="post" action="{{ url_for('community.collection_delete', collection_id=c.id) }}"
+                    onsubmit="return confirm('Delete this custom set?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Delete custom set">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+{% else %}
+<div class="card shadow-sm bg-body">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-collection fs-1 text-body-secondary d-block mb-2"></i>
+    <h5 class="fw-semibold">No custom sets yet</h5>
+    <p class="text-body-secondary mb-3">Combine modules like <strong>HTML + JavaScript</strong> or import a set from a friend.</p>
+    <a href="{{ url_for('community.collection_create') }}" class="btn btn-primary me-2">Create Your First Set</a>
+    <a href="/friends" class="btn btn-outline-secondary">Browse Friends</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
